@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오십음도 로마자 쓰기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ai:#1F3159;          /* 藍 - 바탕 */
+  --ai-dark:#16233F;
+  --ai-line:#33477A;
+  --washi:#F6F3E9;       /* 和紙 - 답안지 */
+  --washi-line:#D9D2BE;
+  --sumi:#1F1D1A;        /* 墨 */
+  --sumi-soft:#6B665C;
+  --shu:#D34A3C;         /* 朱 - 채점 표시 */
+  --shu-soft:#E8A79F;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+button,input{-webkit-tap-highlight-color:transparent}
+
+body{
+  min-height:100vh; min-height:100dvh;
+  background:var(--ai);
+  background-image:
+    linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+  background-size:34px 34px;
+  color:var(--washi);
+  font-family:"IBM Plex Sans KR",system-ui,sans-serif;
+  display:flex; justify-content:center;
+  padding:28px 18px 56px;
+}
+
+.sheet{width:100%; max-width:560px}
+
+/* ── 머리말 ─────────────────────────────── */
+header{
+  display:flex; align-items:baseline; justify-content:space-between;
+  gap:14px; padding-bottom:12px;
+  border-bottom:1px solid var(--ai-line);
+}
+h1{
+  font-family:"Shippori Mincho",serif;
+  font-size:19px; font-weight:500; letter-spacing:.06em;
+}
+h1 .jp{font-size:15px; color:#93A6D0; margin-left:8px; letter-spacing:.14em}
+.count{
+  font-family:"IBM Plex Mono",monospace; font-size:13px;
+  color:#93A6D0; letter-spacing:.08em; white-space:nowrap;
+}
+
+/* ── 채점 칸 (원고지 10칸) ───────────────── */
+.marks{display:grid; grid-template-columns:repeat(10,1fr); gap:4px; margin:14px 0 24px}
+.mark{
+  aspect-ratio:1; min-height:26px;
+  border:1px solid var(--ai-line); border-radius:2px;
+  display:grid; place-items:center;
+  font-family:"Shippori Mincho",serif; font-size:15px; line-height:1;
+  color:transparent; transition:background .25s;
+}
+.mark.now{border-color:var(--washi); background:rgba(255,255,255,.07)}
+.mark.o{color:var(--shu); border-color:var(--shu-soft)}
+
+/* ── 화면 전환 ──────────────────────────── */
+.screen{display:none; animation:rise .3s ease both}
+.screen.on{display:block}
+@keyframes rise{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+
+/* ── 답안지 카드 ────────────────────────── */
+.card{
+  background:var(--washi); color:var(--sumi);
+  border-radius:3px; padding:26px 24px;
+  box-shadow:0 14px 34px rgba(0,0,0,.3);
+}
+.card + .card{margin-top:14px}
+
+/* ── 문제 칸 ────────────────────────────── */
+.genko{
+  width:172px; height:172px; margin:6px auto 22px;
+  border:2px solid var(--sumi); border-radius:2px;
+  display:grid; place-items:center; position:relative;
+  background:
+    linear-gradient(var(--washi-line),var(--washi-line)) center/1px 100% no-repeat,
+    linear-gradient(var(--washi-line),var(--washi-line)) center/100% 1px no-repeat;
+}
+.genko span{
+  font-family:"Shippori Mincho",serif; font-size:104px; line-height:1;
+  animation:ink .35s ease both;
+}
+@keyframes ink{from{opacity:0; transform:scale(.9)} to{opacity:1; transform:none}}
+/* ── 입력 ──────────────────────────────── */
+.answer{
+  display:block; width:100%; max-width:260px; margin:0 auto;
+  font-family:"IBM Plex Mono",monospace; font-size:30px; text-align:center;
+  letter-spacing:.16em; color:var(--sumi);
+  background:transparent; border:0; border-bottom:2px solid var(--sumi);
+  padding:6px 4px 8px; outline:none;
+}
+.answer::placeholder{color:#C6BFAC; letter-spacing:.12em; font-size:20px}
+.answer:focus{border-bottom-color:var(--shu)}
+.answer.miss{animation:shake .3s}
+@keyframes shake{
+  0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)}
+  40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(3px)}
+}
+
+/* ── 판정 ──────────────────────────────── */
+.verdict{min-height:44px; margin-top:14px; text-align:center; font-size:14px}
+.verdict .o{color:var(--shu); font-weight:600}
+.hintbox{
+  min-height:20px; margin-top:2px; text-align:center;
+  font-size:14px; line-height:1.7; color:var(--sumi);
+}
+.hintbox b{font-family:"Shippori Mincho",serif; font-size:16px; color:var(--shu)}
+.hint-btn{
+  display:block; margin:10px auto 0; padding:6px 14px;
+  background:transparent; border:1px solid var(--washi-line);
+  font-size:13px; color:var(--sumi-soft); transition:.15s;
+}
+.hint-btn:hover{border-color:var(--sumi); color:var(--sumi)}
+.hint-btn[hidden]{display:none}
+.verdict .x{color:var(--sumi-soft)}
+.verdict b{font-family:"IBM Plex Mono",monospace; letter-spacing:.06em; color:var(--sumi)}
+
+/* ── 버튼 ──────────────────────────────── */
+button{font-family:inherit; cursor:pointer; border-radius:2px}
+.go{
+  display:block; width:100%; margin-top:16px; padding:14px;
+  background:var(--sumi); color:var(--washi); border:0;
+  font-size:15px; font-weight:500; letter-spacing:.04em;
+  transition:background .18s;
+}
+.go:hover{background:#3A3630}
+.go.light{background:transparent; color:var(--sumi); border:1px solid var(--sumi)}
+.go.light:hover{background:rgba(31,29,26,.06)}
+:focus-visible{outline:2px solid var(--shu); outline-offset:3px}
+
+/* ── 시작 화면 ─────────────────────────── */
+.lead{font-family:"Shippori Mincho",serif; font-size:22px; margin-bottom:10px}
+.desc{font-size:14px; line-height:1.75; color:var(--sumi-soft)}
+.desc code{font-family:"IBM Plex Mono",monospace; font-size:13px; color:var(--sumi)}
+fieldset{border:0; margin-top:22px}
+legend{font-size:12px; letter-spacing:.14em; color:var(--sumi-soft); margin-bottom:8px}
+.check{display:flex; align-items:center; gap:9px; margin-top:16px; font-size:14px; cursor:pointer}
+.check input{width:17px; height:17px; accent-color:var(--sumi)}
+
+/* ── 결과 ──────────────────────────────── */
+.score{text-align:center; padding:4px 0 18px; border-bottom:1px solid var(--washi-line)}
+.score .n{font-family:"Shippori Mincho",serif; font-size:56px; line-height:1}
+.score .n em{font-style:normal; color:var(--shu)}
+.score .sub{font-size:13px; color:var(--sumi-soft); margin-top:8px; letter-spacing:.04em}
+.review{margin-top:18px}
+.review h3{font-size:12px; letter-spacing:.14em; color:var(--sumi-soft); margin-bottom:10px}
+.learned{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
+.learned div{
+  border:1px solid var(--washi-line); border-radius:2px; padding:8px 2px; text-align:center;
+}
+.learned .k{font-family:"Shippori Mincho",serif; font-size:26px; line-height:1.2; display:block}
+.learned .r{font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--shu)}
+.learned .again{border-color:var(--shu-soft); background:rgba(211,74,60,.05)}
+
+.field{margin-top:14px}
+.field label{display:block; font-size:12px; letter-spacing:.14em; color:var(--sumi-soft); margin-bottom:6px}
+.field input{
+  width:100%; padding:11px 12px; font-family:inherit; font-size:16px; color:var(--sumi);
+  background:#FCFAF3; border:1px solid var(--washi-line); border-radius:2px; outline:none;
+}
+.field input:focus{border-color:var(--sumi)}
+.err{color:var(--shu); font-size:13px; margin-top:10px; min-height:18px}
+
+.slip{
+  font-family:"IBM Plex Mono",monospace; font-size:13px; line-height:1.9;
+  background:#FCFAF3; border:1px dashed var(--washi-line);
+  padding:14px 16px; margin-top:16px; white-space:pre-wrap; word-break:break-all;
+}
+footer{margin-top:22px; text-align:center; font-size:12px; color:#7E8FBA; letter-spacing:.04em}
+
+@media (max-width:420px){
+  .genko{width:142px; height:142px}
+  .genko span{font-size:86px}
+  .marks{gap:3px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important; transition:none !important}
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<header>
+  <h1>가타카나 로마자 쓰기<span class="jp">片仮名</span></h1>
+  <div class="count" id="count">10문항</div>
+</header>
+
+<div class="marks" id="marks"></div>
+
+<!-- ══ 시작 ══════════════════════════════ -->
+<section class="screen on" id="s-start">
+  <div class="card">
+    <p class="lead">한 글자씩 나옵니다.<br>로마자로 적어 주세요.</p>
+    <p class="desc">
+      가타카나 오십음도에서 무작위로 10개 출제됩니다.
+      틀리면 넘어가지 않고, 맞힐 때까지 다시 풉니다.
+      정답은 알려주지 않습니다. 막히면 힌트를 한 단계씩 열어 스스로 찾아보세요.
+      열 글자를 모두 맞혀야 끝납니다.
+      <code>shi / si</code>, <code>tsu / tu</code> 처럼 표기가 여러 가지인 글자는 어느 쪽으로 써도 정답입니다.
+    </p>
+
+    <fieldset>
+      <legend>문제 범위</legend>
+      <label class="check"><input type="checkbox" id="dakuten">탁음·반탁음도 포함하기 (ガ, ザ, パ …)</label>
+    </fieldset>
+
+    <button class="go" id="btn-start">시작하기</button>
+  </div>
+</section>
+
+<!-- ══ 문제 ══════════════════════════════ -->
+<section class="screen" id="s-quiz">
+  <div class="card">
+    <div class="genko"><span id="q-kana"></span></div>
+    <input class="answer" id="q-input" type="text" placeholder="romaji"
+           autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+           enterkeyhint="go" inputmode="text">
+    <div class="verdict" id="q-verdict"></div>
+    <p class="hintbox" id="q-hint"></p>
+    <button class="hint-btn" id="btn-hint" hidden>힌트 보기</button>
+    <button class="go" id="btn-check">확인</button>
+  </div>
+</section>
+
+<!-- ══ 결과 · 제출 ═══════════════════════ -->
+<section class="screen" id="s-result">
+  <div class="card">
+    <div class="score">
+      <div class="n"><em id="r-score">0</em> / 10</div>
+      <div class="sub" id="r-sub"></div>
+    </div>
+    <div class="review" id="r-review"></div>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label for="f-id">학번</label>
+      <input id="f-id" type="text" inputmode="numeric" placeholder="예) 20315" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="f-name">이름</label>
+      <input id="f-name" type="text" placeholder="예) 최용준" autocomplete="off">
+    </div>
+    <p class="err" id="f-err"></p>
+    <button class="go" id="btn-submit">제출하기</button>
+  </div>
+</section>
+
+<!-- ══ 제출 완료 ═════════════════════════ -->
+<section class="screen" id="s-done">
+  <div class="card">
+    <p class="lead">제출되었습니다.</p>
+    <p class="desc">아래 제출표를 캡처해 패들렛에 올려주세요.</p>
+    <div class="slip" id="d-slip"></div>
+    <button class="go light" id="btn-again" style="margin-top:20px">다시 풀기</button>
+  </div>
+</section>
+
+<footer>충북반도체고등학교 일본어</footer>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   설정 — 문항 수를 바꾸려면 이 숫자만 고치면 됩니다.
+   ══════════════════════════════════════════════════════════ */
+const TOTAL = 10;
+
+/* ── 오십음도 데이터 [히라가나, 가타카나, 정답들] ───────── */
+const SEION = [
+  ["あ","ア",["a"]],   ["い","イ",["i"]],   ["う","ウ",["u"]],   ["え","エ",["e"]],   ["お","オ",["o"]],
+  ["か","カ",["ka"]],  ["き","キ",["ki"]],  ["く","ク",["ku"]],  ["け","ケ",["ke"]],  ["こ","コ",["ko"]],
+  ["さ","サ",["sa"]],  ["し","シ",["shi","si"]], ["す","ス",["su"]], ["せ","セ",["se"]], ["そ","ソ",["so"]],
+  ["た","タ",["ta"]],  ["ち","チ",["chi","ti"]], ["つ","ツ",["tsu","tu"]], ["て","テ",["te"]], ["と","ト",["to"]],
+  ["な","ナ",["na"]],  ["に","ニ",["ni"]],  ["ぬ","ヌ",["nu"]],  ["ね","ネ",["ne"]],  ["の","ノ",["no"]],
+  ["は","ハ",["ha"]],  ["ひ","ヒ",["hi"]],  ["ふ","フ",["fu","hu"]], ["へ","ヘ",["he"]], ["ほ","ホ",["ho"]],
+  ["ま","マ",["ma"]],  ["み","ミ",["mi"]],  ["む","ム",["mu"]],  ["め","メ",["me"]],  ["も","モ",["mo"]],
+  ["や","ヤ",["ya"]],  ["ゆ","ユ",["yu"]],  ["よ","ヨ",["yo"]],
+  ["ら","ラ",["ra"]],  ["り","リ",["ri"]],  ["る","ル",["ru"]],  ["れ","レ",["re"]],  ["ろ","ロ",["ro"]],
+  ["わ","ワ",["wa"]],  ["を","ヲ",["wo","o"]], ["ん","ン",["n","nn"]]
+];
+const DAKUTEN = [
+  ["が","ガ",["ga"]], ["ぎ","ギ",["gi"]], ["ぐ","グ",["gu"]], ["げ","ゲ",["ge"]], ["ご","ゴ",["go"]],
+  ["ざ","ザ",["za"]], ["じ","ジ",["ji","zi"]], ["ず","ズ",["zu"]], ["ぜ","ゼ",["ze"]], ["ぞ","ゾ",["zo"]],
+  ["だ","ダ",["da"]], ["ぢ","ヂ",["ji","di","zi"]], ["づ","ヅ",["zu","du"]], ["で","デ",["de"]], ["ど","ド",["do"]],
+  ["ば","バ",["ba"]], ["び","ビ",["bi"]], ["ぶ","ブ",["bu"]], ["べ","ベ",["be"]], ["ぼ","ボ",["bo"]],
+  ["ぱ","パ",["pa"]], ["ぴ","ピ",["pi"]], ["ぷ","プ",["pu"]], ["ぺ","ペ",["pe"]], ["ぽ","ポ",["po"]]
+];
+
+const $ = id => document.getElementById(id);
+let quiz = [], at = 0, log = [], answered = false, tries = 0, hintLv = 0, timer = null, setting = {};
+
+/* ── 힌트: 정답 대신 행·단 정보를 단계로 알려준다 ───────── */
+const GYO = { "":"아", k:"카", s:"사", sh:"사", t:"타", ch:"타", ts:"타", n:"나",
+              h:"하", f:"하", m:"마", y:"야", r:"라", w:"와",
+              g:"가", z:"자", j:"자", d:"다", b:"바", p:"파" };
+const DAN = { a:"아", i:"이", u:"우", e:"에", o:"오" };
+
+function hintOf(ans){
+  const r = ans[0];
+  if(r === "n") return ["오십음도 맨 끝, 어느 행에도 속하지 않는 글자입니다.",
+                        "모음 없이 자음 하나로만 소리 나는 글자입니다."];
+  const v = r.slice(-1), c = r.slice(0, -1);
+  return ["<b>" + (GYO[c] || "?") + "행</b> 글자입니다.",
+          "<b>" + (DAN[v] || "?") + "단</b> 글자입니다."];
+}
+
+/* ── 화면 ──────────────────────────────── */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+}
+
+/* ── 채점 칸 ───────────────────────────── */
+function drawMarks(){
+  $("marks").innerHTML = "";
+  for(let i = 0; i < TOTAL; i++){
+    const d = document.createElement("div");
+    d.className = "mark";
+    const r = log[i];
+    if(r){ d.classList.add("o"); d.textContent = "○"; }
+    else if(i === at && quiz.length){ d.classList.add("now"); }
+    $("marks").appendChild(d);
+  }
+}
+
+/* ── 출제 ──────────────────────────────── */
+function build(){
+  setting = { daku: $("dakuten").checked };
+  const pool = setting.daku ? SEION.concat(DAKUTEN) : SEION.slice();
+
+  // 중복 없이 뽑되, 글자 수가 모자라면 채워서 출제
+  const picked = [];
+  const bag = pool.slice();
+  while(picked.length < TOTAL){
+    if(!bag.length) bag.push(...pool);
+    picked.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]);
+  }
+
+  quiz = picked.map(([h, k, ans]) => ({ kana: k, ans }));
+  at = 0; log = [];
+}
+
+function render(){
+  const q = quiz[at];
+  $("count").textContent = (at + 1) + " / " + TOTAL;
+  $("q-kana").textContent = q.kana;
+  $("q-input").value = "";
+  $("q-input").readOnly = false;
+  $("q-verdict").innerHTML = "";
+  $("q-input").classList.remove("miss");
+  $("q-hint").innerHTML = "";
+  $("btn-hint").hidden = true;
+  $("btn-hint").textContent = "힌트 보기";
+  $("btn-check").textContent = "확인";
+  $("btn-check").disabled = false;
+  answered = false;
+  tries = 0;
+  hintLv = 0;
+  drawMarks();
+  $("q-input").focus();
+}
+
+/* ── 채점 ──────────────────────────────── */
+function check(){
+  if(answered) return;
+  const q = quiz[at];
+  const input = $("q-input");
+  const raw = input.value.trim();
+  const mine = raw.toLowerCase().replace(/[^a-z]/g, "");
+  if(!mine){
+    if(raw) $("q-verdict").innerHTML =
+      '<span class="x">키보드를 영문으로 바꾼 뒤 입력해 주세요.</span>';
+    input.value = "";
+    input.focus();
+    return;
+  }
+
+  tries++;
+
+  /* 오답 — 정답을 알려주지 않고, 같은 글자를 다시 푼다 */
+  if(!q.ans.includes(mine)){
+    if(tries === 1) q.miss = mine;                    // 첫 오답을 기록해 둔다
+    $("q-verdict").innerHTML = '<span class="x">✕ 다시 한 번 (' + tries + '번째 시도)</span>';
+    if(hintLv < 2) $("btn-hint").hidden = false;      // 막히면 힌트를 열 수 있다
+    input.value = "";
+    input.classList.remove("miss"); void input.offsetWidth; input.classList.add("miss");
+    input.focus();
+    return;
+  }
+
+  /* 정답 — 몇 번을 풀었든 정답으로 처리한다 */
+  const straight = tries === 1 && hintLv === 0;
+  log.push({ kana: q.kana, ans: q.ans, tries, hint: hintLv, straight });
+  answered = true;
+  input.classList.remove("miss");
+  input.readOnly = true;                      // disabled 로 하면 iOS 키보드가 닫힌다
+  $("btn-hint").hidden = true;
+  $("q-hint").innerHTML = "";
+  $("q-verdict").innerHTML = straight
+    ? '<span class="o">○ 정답</span>'
+    : '<span class="o">○ 정답 — 끝까지 찾아냈습니다.</span>';
+  $("btn-check").disabled = true;
+  $("btn-check").textContent = at === TOTAL - 1 ? "마무리하는 중" : "다음 문제로";
+  drawMarks();
+  clearTimeout(timer);
+  timer = setTimeout(next, straight ? 700 : 1100);
+}
+
+function openHint(){
+  const h = hintOf(quiz[at].ans);
+  hintLv++;
+  $("q-hint").innerHTML = h.slice(0, hintLv).join("<br>");
+  if(hintLv >= 2) $("btn-hint").hidden = true;
+  else $("btn-hint").textContent = "힌트 하나 더";
+  $("q-input").focus();
+}
+
+function next(){
+  clearTimeout(timer); timer = null;
+  if(!answered) return;
+  answered = false;
+  at++;
+  if(at < TOTAL){ render(); return; }
+  finish();
+}
+
+/* ── 결과 ──────────────────────────────── */
+function finish(){
+  $("count").textContent = "완료";
+  document.querySelector(".score .n").innerHTML = '<em>' + TOTAL + '</em> / ' + TOTAL;
+
+  const straight = log.filter(r => r.straight).length;
+  $("r-sub").textContent = "가타카나" + (setting.daku ? " · 탁음 포함" : "") +
+    " · 열 글자 모두 해결" + (straight < TOTAL ? " (한 번에 맞힌 글자 " + straight + ")" : "");
+
+  $("r-review").innerHTML = "<h3>오늘 익힌 글자</h3><div class='learned'>" +
+    log.map(r => '<div' + (r.straight ? "" : " class='again'") + '>' +
+      '<span class="k">' + r.kana + '</span>' +
+      '<span class="r">' + r.ans[0] + '</span></div>').join("") + "</div>";
+
+  drawMarks();
+  show("s-result");
+  $("f-id").focus();
+}
+
+/* ── 제출 ──────────────────────────────── */
+function stamp(text){                       // 위·변조 확인용 짧은 검증코드
+  let h = 7;
+  for(const ch of text) h = (h * 31 + ch.charCodeAt(0)) % 99991;
+  return h.toString(36).toUpperCase().padStart(4, "0");
+}
+let slip = null;
+
+function submit(){
+  const sid = $("f-id").value.trim();
+  const name = $("f-name").value.trim();
+  if(!sid || !name){ $("f-err").textContent = "학번과 이름을 모두 입력해 주세요."; return; }
+  $("f-err").textContent = "";
+
+  const score = TOTAL;                       // 모두 맞혀야 끝나므로 항상 만점
+  const now = new Date();
+  const p = n => String(n).padStart(2, "0");
+  const when = now.getFullYear() + "-" + p(now.getMonth() + 1) + "-" + p(now.getDate()) +
+               " " + p(now.getHours()) + ":" + p(now.getMinutes());
+  const kindLabel = "가타카나";
+  const attempts = log.reduce((n, r) => n + r.tries, 0);
+  const code = stamp(sid + name + score + when);
+
+  slip = { sid, name, score, when, kindLabel, attempts, code };
+
+  $("d-slip").textContent =
+    "가타카나 로마자 쓰기\n" +
+    "학번  " + sid + "\n" +
+    "이름  " + name + "\n" +
+    "점수  " + score + " / " + TOTAL + "\n" +
+    "유형  " + kindLabel + (setting.daku ? " · 탁음 포함" : "") + "\n" +
+    "시도  " + attempts + "회\n" +
+    "제출  " + when + "\n" +
+    "확인  " + code;
+
+  $("count").textContent = "제출 완료";
+  show("s-done");
+}
+
+/* ── 연결 ──────────────────────────────── */
+$("btn-start").onclick = () => { build(); show("s-quiz"); render(); };
+$("btn-check").onclick = check;
+$("q-input").addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); check(); }
+});
+$("btn-hint").onclick = openHint;
+$("btn-submit").onclick = submit;
+["f-id","f-name"].forEach(id => $(id).addEventListener("keydown", e => { if(e.key === "Enter") submit(); }));
+$("btn-again").onclick = () => {
+  clearTimeout(timer); timer = null;
+  quiz = []; log = []; at = 0; tries = 0; hintLv = 0; answered = false;
+  $("f-id").value = ""; $("f-name").value = ""; $("f-err").textContent = "";
+  $("count").textContent = TOTAL + "문항";
+  drawMarks(); show("s-start");
+};
+
+$("count").textContent = TOTAL + "문항";
+drawMarks();
+</script>
+</body>
+</html>
